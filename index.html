@@ -106,6 +106,57 @@
         <!-- トースト通知 -->
         <div id="toast-message" class="fixed bottom-5 right-5 bg-cyan-600 text-white px-4 py-2 rounded-lg shadow-xl text-xs font-semibold opacity-0 transition-opacity duration-300 pointer-events-none z-50"></div>
 
+
+        <!-- スクショから自動入力 -->
+        <section id="image-import-panel" class="card rounded-xl p-3 md:p-4 border shadow-lg mb-6">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+                <h2 class="text-sm md:text-base font-bold text-cyan-400 flex items-center gap-2">
+                    <i class="fa-solid fa-image"></i> スクショから自動入力
+                </h2>
+                <span class="text-[11px] opacity-70">装備詳細のスクショを投げると、特殊能力を読み取ってドロップダウンへ入力します（黄色いチャット文字は除外）</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="bg-black/20 p-2.5 rounded-lg border border-white/10 space-y-2">
+                    <div class="flex flex-wrap gap-2 items-end">
+                        <div>
+                            <label class="text-[10px] opacity-70 block mb-0.5">入力先（複数枚はここから順に武器→防具1→2→3）</label>
+                            <select id="img-target" class="ability-select rounded-lg text-xs md:text-sm p-2 cursor-pointer">
+                                <option value="weapon">武器</option>
+                                <option value="armor1" selected>防具 1</option>
+                                <option value="armor2">防具 2</option>
+                                <option value="armor3">防具 3</option>
+                            </select>
+                        </div>
+                        <div class="flex-1 min-w-[180px]">
+                            <label class="text-[10px] opacity-70 block mb-0.5">スクショ画像（複数選択・ドラッグ&ドロップ・貼り付け可）</label>
+                            <input id="img-files" type="file" accept="image/*" multiple class="w-full text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] opacity-70 block mb-0.5">Gemini APIキー（自分のキーを使います。送信先はGoogleのみ）</label>
+                        <input id="img-api-key" type="password" autocomplete="off" placeholder="AIza..." class="field-input w-full rounded-lg text-xs p-2 border">
+                    </div>
+                    <div class="flex flex-wrap gap-3 items-center text-[11px]">
+                        <label class="flex items-center gap-1 cursor-pointer"><input id="img-save-key" type="checkbox"> このブラウザにキーを保存</label>
+                        <label class="flex items-center gap-1">モデル <input id="img-model" type="text" value="gemini-flash-lite-latest" class="field-input rounded text-xs p-1 border w-36"></label>
+                    </div>
+                    <button id="img-run-btn" onclick="runImageImport()" class="w-full bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-200 border border-cyan-500/40 py-2 rounded-lg text-sm font-semibold transition">
+                        画像を認識して入力
+                    </button>
+                    <div class="text-[10px] opacity-60">APIキーは <a class="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> で無料取得できます。無料枠を超えると課金される場合があるので、Google側で上限設定を推奨します。</div>
+                </div>
+                <div class="bg-black/20 p-2.5 rounded-lg border border-white/10 space-y-2">
+                    <label class="text-[10px] opacity-70 block">キーなし用：能力名テキストを貼り付けても入力できます（1行1能力）</label>
+                    <textarea id="img-text" class="field-input w-full rounded-lg text-xs p-2 border h-24" placeholder="エミスグラディエ・ソール&#10;エルガドレド・キーパ&#10;..."></textarea>
+                    <button onclick="runTextImport()" class="w-full bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 py-2 rounded-lg text-sm font-semibold transition">
+                        テキストから入力
+                    </button>
+                    <div id="img-status" class="text-[11px] whitespace-pre-wrap"></div>
+                    <div id="img-result" class="space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
         <div id="equipment-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Dynamic JavaScript Content -->
         </div>
@@ -329,8 +380,8 @@
             { category: "ハルフィリニア", items: ["エミスハルフィニア", "エミスハルフィニアS", "エミスハルフィニアMN", "エミスハルフィニアMNS", "アトスハルフィニア", "ロイスハルフィニア", "ロイスハルフィニアS"] },
             { category: "ドレド･キーパ", items: ["アトスドレド・キーパ", "エルガドレド・キーパ", "エルガドレド・キーパMN", "エルガドレド・キーパMNS"] },
             { category: "ドミナ", items: ["テルフィア･ドミナ", "テルフィア･ドミナMN", "テルフィア･ドミナMNS", "テルフィア･ドミナLC"] },
-            { category: "ソール", items: ["アトスグラディエ･ソール", "エルガグラディエ･ソール", "エルガグラディエ･ソールS", "エルガグラディエ･ソールMN", "エルガグラディエ･ソールMNS"] },
-            { category: "マエスティ", items: ["エミスギガス･マエスティ", "アトスギガス･マエスティ", "エルガギガス･マエスティMN", "エルガギガス･マエスティ", "エルガギガス･マエスティMNS"] },
+            { category: "ソール", items: ["エミスグラディエ･ソール", "アトスグラディエ･ソール", "エルガグラディエ･ソール", "エルガグラディエ･ソールS", "エルガグラディエ･ソールMN", "エルガグラディエ･ソールMNS"] },
+            { category: "マエスティ", items: ["エミスギガス･マエスティ", "エミスギガス･マエスティMN", "エミスギガス･マエスティMNS", "アトスギガス･マエスティ", "エルガギガス･マエスティMN", "エルガギガス･マエスティ", "エルガギガス･マエスティMNS"] },
             { category: "ドライエル", items: ["ペタ･ドライエル", "ペタ･ドライエルS", "ペタ･ドライエルMN", "ペタ･ドライエルMNS", "ペタ･ドライエルLC"] },
             { category: "ユディ:パルフト", items: ["ユディ･アムパルフト", "ユディ･ガーディパルフト", "ユディ･スタパルフト", "ユディ･スタピパルフト", "ユディ･スピパルフト", "ユディ･レジパルフト"] },
             { category: "ユディ:ダシャ", items: ["ユディ･アムダシャ", "ユディ･ガディダシャ", "ユディ･スタダシャ", "ユディ･スタピダシャ", "ユディ･スピダシャ", "ユディ･レジダシャ"] },
@@ -367,6 +418,9 @@
         //    ・※ 既存の能力名を変更すると選択状態が復元できなくなるため、キーは能力名そのまま
         // ============================================================
         const ABILITY_STATS = {
+            "エミスグラディエ･ソール": { HP: 35, PP: 8, 威力: 6.75 },
+            "エミスギガス･マエスティMN": { HP: 5, PP: -4, 威力: 6.75 },
+            "エミスギガス･マエスティMNS": { HP: 5, PP: -4, 威力: 6.75 },
             "エミスハルフィニア": { HP: 40, PP: 8, 威力: 7 },
             "エミスハルフィニアS": { HP: 40, PP: 8, 威力: 7 },
             "エミスハルフィニアMN": { PP: 4, 威力: 7 },
@@ -591,6 +645,7 @@
             restoreTheme();
             renderEquipmentCards();
             bindGlobalEvents();
+            initImageImport();
             restoreAutoSave();
             calculateSummary();
         });
@@ -1209,6 +1264,310 @@
                     applyState(JSON.parse(saved));
                 }
             } catch (e) {}
+        }
+
+
+        // ============================================================
+        // ▼ スクショから自動入力
+        //    ・画像認識は利用者自身の Gemini API キーでブラウザから直接呼ぶ
+        //      (キーはこのページには埋め込まない。保存は任意で localStorage のみ)
+        //    ・認識結果は能力マスターと照合してから入力するので、
+        //      表記ゆれ (・/･、ハルフィニリア/ハルフィニア等) や多少の誤読は吸収する
+        // ============================================================
+        const IMG_KEY_STORAGE = "ngs_calc_gemini_key";
+        const IMG_MODEL_STORAGE = "ngs_calc_gemini_model";
+
+        // ゲーム内表記 -> ツール内表記 の別名 (正規化後のキー)
+        const ABILITY_ALIASES = {
+            "エミスハルフィニリア": "エミスハルフィニア",
+            "エミスハルフィニリアS": "エミスハルフィニアS",
+            "エミスハルフィニリアMN": "エミスハルフィニアMN",
+            "エミスハルフィニリアMNS": "エミスハルフィニアMNS",
+            "アトスハルフィニリア": "アトスハルフィニア",
+            "ロイスハルフィニリア": "ロイスハルフィニア",
+            "ロイスハルフィニリアS": "ロイスハルフィニアS"
+        };
+
+        function normalizeAbilityName(name) {
+            let n = String(name || "")
+                .replace(/[\s　]/g, "")
+                .replace(/[・･·]/g, "")
+                .replace(/アルムパルフト/g, "アムパルフト")
+                .replace(/アルムダシャ/g, "アムダシャ")
+                .replace(/アルムダホウ/g, "アムダホウ")
+                .replace(/アルムシャホウ/g, "アムシャホウ")
+                .replace(/スタムパルフト/g, "スタパルフト")
+                .replace(/スタムダシャ/g, "スタダシャ")
+                .replace(/スタムダホウ/g, "スタダホウ")
+                .replace(/スタムシャホウ/g, "スタシャホウ");
+            if (ABILITY_ALIASES[n]) n = ABILITY_ALIASES[n];
+            return n;
+        }
+
+        function allAbilityNames() {
+            const names = [];
+            getAllData().forEach(g => g.items.forEach(it => names.push(it)));
+            return names;
+        }
+
+        function levenshtein(a, b) {
+            const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+            for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+            for (let i = 1; i <= a.length; i++) {
+                for (let j = 1; j <= b.length; j++) {
+                    dp[i][j] = Math.min(
+                        dp[i - 1][j] + 1,
+                        dp[i][j - 1] + 1,
+                        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+                    );
+                }
+            }
+            return dp[a.length][b.length];
+        }
+
+        // 1つの文字列を能力マスターへ照合。完全一致 > 別名 > あいまい一致 (距離2まで)
+        function matchAbility(raw) {
+            const target = normalizeAbilityName(raw);
+            if (!target) return null;
+            const names = allAbilityNames();
+            for (const name of names) {
+                if (normalizeAbilityName(name) === target) return { name, exact: true };
+            }
+            let best = null, bestDist = Infinity;
+            for (const name of names) {
+                const d = levenshtein(target, normalizeAbilityName(name));
+                if (d < bestDist) { bestDist = d; best = name; }
+            }
+            if (best && bestDist <= 2) return { name: best, exact: false, dist: bestDist };
+            return null;
+        }
+
+        // テキスト全体から能力名を拾う (行単位 + 本文中の部分一致)
+        function extractAbilitiesFromText(text) {
+            const found = [];
+            const seen = new Set();
+            const push = (m, raw) => {
+                if (m && !seen.has(m.name + "|" + found.length)) {
+                    // 同じ能力が複数枠にある場合もあるため、出現回数は保持する
+                    found.push({ ...m, raw });
+                }
+            };
+            String(text || "").split(/[\n\r,、\/]+/).forEach(line => {
+                const t = line.trim().replace(/^[-*◆◇・\s]+/, "");
+                if (t.length >= 3) push(matchAbility(t), t);
+            });
+            if (!found.length) {
+                const normalizedText = normalizeAbilityName(text);
+                allAbilityNames().forEach(name => {
+                    if (normalizedText.includes(normalizeAbilityName(name))) push({ name, exact: true }, name);
+                });
+            }
+            return found.slice(0, 8);
+        }
+
+        function applyAbilitiesToEquipment(eqId, matched, unitName) {
+            for (let i = 0; i < 8; i++) {
+                const select = document.getElementById(`${eqId}-slot-${i}`);
+                if (select) select.value = matched[i] ? matched[i].name : "";
+            }
+            if (unitName) {
+                const unitSel = document.getElementById(`${eqId}-unit`);
+                if (unitSel) {
+                    const hit = UNIT_GROUPS.flatMap(g => g.units)
+                        .find(u => normalizeAbilityName(u) === normalizeAbilityName(unitName));
+                    if (hit) unitSel.value = hit;
+                }
+            }
+            calculateSummary();
+        }
+
+        function setImgStatus(msg) {
+            const el = document.getElementById("img-status");
+            if (el) el.textContent = msg;
+        }
+
+        function abilityCategory(name) {
+            for (const g of getAllData()) if (g.items.includes(name)) return g.category;
+            return "";
+        }
+
+        // 誤読の兆候チェック (警告のみ・入力は止めない)
+        function validationWarnings(eqId, matched) {
+            const warnings = [];
+            if (matched.length < 8) warnings.push(`8枠に満たない（${matched.length}件）`);
+            const cats = {};
+            matched.forEach(m => {
+                const c = abilityCategory(m.name);
+                if (c && c !== "EXOP") cats[c] = (cats[c] || 0) + 1;
+            });
+            Object.entries(cats).filter(([, n]) => n > 1)
+                .forEach(([c, n]) => warnings.push(`「${c}」カテゴリが${n}個ある`));
+            if (eqId !== "weapon" && matched.some(m => m.name.startsWith("EXOP"))) {
+                warnings.push("防具にEXOPが入っている（誤読の可能性）");
+            }
+            return warnings;
+        }
+
+        function describeMatched(eqName, matched, rawList, eqId) {
+            const lines = matched.map(m =>
+                m.exact ? `✓ ${m.name}` : `△ ${m.raw} → ${m.name}（あいまい一致・要確認）`);
+            const unmatched = (rawList || []).filter(r => !matchAbility(r));
+            if (unmatched.length) lines.push(`✗ 照合できず: ${unmatched.join(" / ")}`);
+            validationWarnings(eqId || "", matched)
+                .forEach(w => lines.push(`⚠ ${w}`));
+            return `${eqName}: ${matched.length}件入力\n` + lines.join("\n");
+        }
+
+        function runTextImport() {
+            const eqId = document.getElementById("img-target").value;
+            const text = document.getElementById("img-text").value;
+            const matched = extractAbilitiesFromText(text);
+            if (!matched.length) { setImgStatus("能力名を読み取れませんでした。"); return; }
+            applyAbilitiesToEquipment(eqId, matched, "");
+            const eq = EQUIPMENTS.find(e => e.id === eqId);
+            setImgStatus(describeMatched(eq ? eq.name : eqId, matched,
+                text.split(/[\n\r,、\/]+/).map(x => x.trim()).filter(x => x.length >= 3), eqId));
+            showToast("テキストから入力しました");
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function recognizeImage(file, apiKey, model, onRetry) {
+            const abilityList = allAbilityNames().join("、");
+            const prompt = [
+                "これはPSO2 NGSの装備詳細画面のスクリーンショットです。",
+                "「特殊能力」欄に表示されている能力名を、表示順に最大8個まで読み取ってください。",
+                "背景の黄色いチャット文字、プリセット能力、強化値、ステータス数値は除外してください。",
+                "EX特殊能力が表示されている場合は、表示順に EXOP1、EXOP2、EXOP3 としてください。",
+                "防具のユニット名（例: インクレディアアーマ）が読める場合は unit に入れてください。読めなければ空文字にしてください。",
+                "能力名はできるだけ次の候補表記に寄せてください: " + abilityList,
+                '出力はJSONのみ: {"unit":"","abilities":["能力名",...]}'
+            ].join("\n");
+            const data = await fileToBase64(file);
+            let res = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                res = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+                    body: JSON.stringify({
+                        contents: [{ parts: [
+                            { text: prompt },
+                            { inline_data: { mime_type: file.type || "image/png", data } }
+                        ] }],
+                        generationConfig: { temperature: 0, responseMimeType: "application/json" }
+                    })
+                });
+                if (res.ok) break;
+                // 混雑 (429/503) は少し待って再試行
+                if ((res.status === 429 || res.status === 503) && attempt < 2) {
+                    if (onRetry) onRetry(attempt + 1, res.status);
+                    await new Promise(r => setTimeout(r, 2000 * (attempt + 1) * (attempt + 1)));
+                    continue;
+                }
+                const body = await res.text().catch(() => "");
+                throw new Error(`認識APIエラー (${res.status}) ${body.slice(0, 200)}`);
+            }
+            const json = await res.json();
+            const text = (json.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+            const parsed = JSON.parse(text);
+            return {
+                unit: typeof parsed.unit === "string" ? parsed.unit : "",
+                abilities: Array.isArray(parsed.abilities) ? parsed.abilities.filter(x => typeof x === "string") : []
+            };
+        }
+
+        async function runImageImport(filesOverride) {
+            const fileInput = document.getElementById("img-files");
+            const files = filesOverride && filesOverride.length
+                ? [...filesOverride]
+                : [...(fileInput.files || [])];
+            if (!files.length) { setImgStatus("画像を選んでください。"); return; }
+            const apiKey = document.getElementById("img-api-key").value.trim();
+            if (!apiKey) {
+                setImgStatus("Gemini APIキーを入力してください（キーなしの場合は右側のテキスト入力が使えます）。");
+                return;
+            }
+            const model = document.getElementById("img-model").value.trim() || "gemini-flash-lite-latest";
+            try {
+                if (document.getElementById("img-save-key").checked) {
+                    localStorage.setItem(IMG_KEY_STORAGE, apiKey);
+                } else {
+                    localStorage.removeItem(IMG_KEY_STORAGE);
+                }
+                localStorage.setItem(IMG_MODEL_STORAGE, model);
+            } catch (e) {}
+
+            const startId = document.getElementById("img-target").value;
+            const startIdx = Math.max(0, EQUIPMENTS.findIndex(e => e.id === startId));
+            const btn = document.getElementById("img-run-btn");
+            btn.disabled = true;
+            const reports = [];
+            const previews = [];
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const eq = EQUIPMENTS[(startIdx + i) % EQUIPMENTS.length];
+                    setImgStatus(`認識中… ${i + 1}/${files.length}（${eq.name}）`);
+                    const result = await recognizeImage(files[i], apiKey, model,
+                        (n, st) => setImgStatus(`混雑中 (${st})、再試行 ${n}回目…（${eq.name}）`));
+                    const matched = result.abilities.map(r => {
+                        const m = matchAbility(r);
+                        return m ? { ...m, raw: r } : null;
+                    }).filter(Boolean).slice(0, 8);
+                    applyAbilitiesToEquipment(eq.id, matched, result.unit);
+                    reports.push(describeMatched(eq.name, matched, result.abilities, eq.id));
+                    previews.push({ eqName: eq.name, file: files[i], matched });
+                }
+                setImgStatus(reports.join("\n\n"));
+                const resultEl = document.getElementById("img-result");
+                if (resultEl) {
+                    resultEl.innerHTML = previews.map(pv => `
+                        <div class="flex gap-2 items-start bg-white/5 rounded-lg p-2 border border-white/10">
+                            <img src="${URL.createObjectURL(pv.file)}" alt="" class="w-24 rounded border border-white/10">
+                            <div class="text-[11px] leading-relaxed">
+                                <div class="font-semibold text-cyan-300">${escapeHtml(pv.eqName)}</div>
+                                ${pv.matched.map(m => `<div>${m.exact ? "✓" : "△"} ${escapeHtml(m.name)}</div>`).join("")}
+                            </div>
+                        </div>`).join("");
+                }
+                showToast("スクショから入力しました");
+            } catch (e) {
+                setImgStatus("失敗しました: " + (e && e.message ? e.message : e));
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function initImageImport() {
+            try {
+                const savedKey = localStorage.getItem(IMG_KEY_STORAGE);
+                if (savedKey) {
+                    document.getElementById("img-api-key").value = savedKey;
+                    document.getElementById("img-save-key").checked = true;
+                }
+                const savedModel = localStorage.getItem(IMG_MODEL_STORAGE);
+                if (savedModel) document.getElementById("img-model").value = savedModel;
+            } catch (e) {}
+            const panel = document.getElementById("image-import-panel");
+            if (!panel) return;
+            panel.addEventListener("dragover", e => { e.preventDefault(); });
+            panel.addEventListener("drop", e => {
+                e.preventDefault();
+                const files = [...(e.dataTransfer?.files || [])].filter(f => f.type.startsWith("image/"));
+                if (files.length) runImageImport(files);
+            });
+            document.addEventListener("paste", e => {
+                const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+                if (files.length) runImageImport(files);
+            });
         }
 
         function bindGlobalEvents() {
